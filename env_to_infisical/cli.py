@@ -55,6 +55,7 @@ from .errors import (
 from .fileops import is_inside
 from .infisical_provider import list_projects
 from .models import Check, CheckList, Status
+from .project_scan import find_private_key_material
 from .redaction import SecretRedactor
 from .reporting import RunReport, SafeLogger
 from .runner import CommandRunner, SubprocessRunner
@@ -810,6 +811,22 @@ def _cmd_migrate(
         )
 
         preflight = CheckList()
+        if archive_settings.age_identity is not None:
+            identity_path = Path(archive_settings.age_identity).expanduser()
+            if is_inside(identity_path, project_root):
+                preflight.add(
+                    "age_identity_location",
+                    Status.FAIL,
+                    f"age identity {identity_path} is inside the project; an "
+                    "archive cannot protect a key stored beside the secrets; "
+                    "move it outside before applying",
+                )
+            else:
+                preflight.add(
+                    "age_identity_location",
+                    Status.OK,
+                    "age identity is outside the project",
+                )
         if empty_keys and skip_empty:
             preflight.add(
                 "empty_value_policy",
@@ -1127,6 +1144,35 @@ def _cmd_doctor(
             checks.add(check.name, check.status, _safe(redactor, check.detail))
     except EnvToInfisicalError as exc:
         checks.add("archive", Status.FAIL, _safe(redactor, exc.message))
+
+    try:
+        key_material = find_private_key_material(project_root)
+        if key_material:
+            listed = ", ".join(str(path) for path in key_material[:5])
+            extra = (
+                f" (+{len(key_material) - 5} more)" if len(key_material) > 5 else ""
+            )
+            checks.add(
+                "private_key_material",
+                Status.FAIL,
+                _safe(
+                    redactor,
+                    f"private key material inside {project_root}: {listed}{extra}; "
+                    "move it outside before publishing or archiving",
+                ),
+            )
+        else:
+            checks.add(
+                "private_key_material",
+                Status.OK,
+                "no private key material found in the project",
+            )
+    except OSError as exc:
+        checks.add(
+            "private_key_material",
+            Status.WARN,
+            _safe(redactor, f"scan incomplete: {exc}"),
+        )
 
     if document is not None:
         candidate_keys = (
