@@ -1,0 +1,51 @@
+# Local secret material - never commit
+.env
+.env.*
+!.env.example
+*.env.backup
+*.env.bak
+secrets.env
+
+# Private age identities (including extensionless age1... dumps)
+docs/age*
+*.key
+
+# Internal working documents - not published
+AGENTS.md
+docs/handoffs/
+
+# Cold-storage archives and archive sidecars (encrypted bundles stay outside git)
+*.tar.gz
+*.tar.gz.age
+*.tar.gz.gpg
+*.age
+*.gpg
+env-backup-*
+env-backup.key
+age.key
+keys.txt
+
+# Local state / reports produced by the tool
+.env2infisical/
+reports/
+*.report.json
+*.manifest.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
