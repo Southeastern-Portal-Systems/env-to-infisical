@@ -7,6 +7,8 @@ name = "env-to-infisical"
 version = "0.1.0"
 description = "Move .env secrets into Infisical, prove runtime injection, archive encrypted, then delete .env."
 readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Southeastern Portal Systems, LLC" }]
 requires-python = ">=3.10"
 dependencies = []
 keywords = ["env", "dotenv", "secrets", "infisical", "migration", "security"]
@@ -22,6 +24,10 @@ classifiers = [
     "Topic :: Security",
     "Topic :: System :: Systems Administration",
 ]
+
+[project.urls]
+Repository = "https://github.com/Southeastern-Portal-Systems/env-to-infisical"
+Issues = "https://github.com/Southeastern-Portal-Systems/env-to-infisical/issues"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
