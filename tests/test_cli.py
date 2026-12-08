@@ -508,3 +508,59 @@ def test_full_apply_with_real_provider_and_fake_commands(
     assert len([call for call in runner.argvs if call[1:3] == ["secrets", "get"]]) == 3
     assert len(list(archive_dir.glob("*.fake"))) == 1
     assert_no_secret_values(stdout + stderr)
+
+
+def test_doctor_flags_private_key_material_in_project(
+    project_env, deps_factory
+) -> None:
+    env_file, archive_dir = project_env
+    stray = env_file.parent / "age1straykeymaterial000000000000000"
+    stray.write_text("AGE-SECRET-KEY-1STRAYSTRAYSTRAYSTRAY\n", encoding="utf-8")
+
+    deps = deps_factory()
+    code = run(
+        ["doctor", "--env-file", str(env_file), "--archive-dir", str(archive_dir)],
+        deps=deps,
+    )
+
+    assert code == 4
+    stdout = deps.stdout.getvalue()
+    assert "private_key_material" in stdout
+    assert stray.name in stdout
+    assert "AGE-SECRET-KEY" not in stdout
+
+
+def test_migrate_blocks_age_identity_inside_project(
+    project_env, deps_factory
+) -> None:
+    env_file, archive_dir = project_env
+    identity = env_file.parent / "age.key"
+    identity.write_text("AGE-SECRET-KEY-1LOCALLOCALLOCALLOCAL\n", encoding="utf-8")
+
+    deps = deps_factory()
+    code = run(
+        migrate_args(env_file, archive_dir, "--age-identity", str(identity)),
+        deps=deps,
+    )
+
+    assert code == 4
+    assert "inside the project" in deps.stderr.getvalue()
+    assert env_file.exists()
+
+
+def test_migrate_allows_age_identity_outside_project(
+    project_env, deps_factory, tmp_path
+) -> None:
+    env_file, archive_dir = project_env
+    identity = tmp_path / "keys" / "env-backup.key"
+    identity.parent.mkdir()
+    identity.write_text("AGE-SECRET-KEY-1EXTERNALEXTERNALEXTERN\n", encoding="utf-8")
+
+    deps = deps_factory()
+    code = run(
+        migrate_args(env_file, archive_dir, "--age-identity", str(identity)),
+        deps=deps,
+    )
+
+    assert code == 0
+    assert "(dry-run)" in deps.stdout.getvalue()

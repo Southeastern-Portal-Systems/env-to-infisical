@@ -315,9 +315,15 @@ Running the CLI with no subcommand is equivalent to `migrate`, so
 ### `doctor`
 
 Read-only readiness check: parses the file, runs provider preflight, checks the
-encryption backend, archive containment and ambient conflicts. Exits `0` when
+encryption backend, archive containment and ambient conflicts, and scans the
+project for standalone private key material (age, SSH, PEM) that would be
+published or archived alongside the secrets it protects. Exits `0` when
 ready and `4` when any check fails. Supports the same scanning, provider and
 archive options as `migrate`.
+
+`migrate` applies the same containment rule to the age identity itself: if the
+identity file resolves inside the project being migrated, preflight fails and
+nothing is written.
 
 ### `providers`
 
